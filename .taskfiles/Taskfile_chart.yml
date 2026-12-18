@@ -37,7 +37,7 @@ tasks:
     - lint
 
   docs:
-    desc: lint your chart code
+    desc: Regenerate the chart README with helm-docs
     dir: "{{.GIT_ROOT}}/charts/{{.CHART_TYPE}}/{{.CHART}}"
     cmds:
     - helm-docs -t {{.GIT_ROOT}}/charts/README.md.gotmpl -t README.md.gotmpl

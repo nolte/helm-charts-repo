@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(task lint)",
+      "Bash(task check)",
+      "Bash(task docs)",
+      "Bash(task chart:lint)",
+      "Bash(task chart:ct-lint)",
+      "Bash(task chart:docs)",
+      "Bash(helm lint:*)",
+      "Bash(helm template:*)",
+      "Bash(helm dependency update:*)",
+      "Bash(pre-commit run:*)"
+    ]
+  }
+}

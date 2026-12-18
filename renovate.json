@@ -1,6 +1,6 @@
 {
    "extends": [
-      "github>nolte/gh-plumbing//renovate-configs/common#v1.1.11"
+      "github>nolte/gh-plumbing//renovate-configs/common#v2.4.0"
    ],
    "rebaseWhen": "conflicted",
    "helm-values": {

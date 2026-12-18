@@ -14,3 +14,24 @@ tasks:
     cmds:
     - task -l
     silent: true
+
+  setup:
+    desc: Install the pre-commit hooks into the local clone
+    cmds:
+    - pre-commit install
+
+  lint:
+    desc: Run pre-commit hooks and `ct lint` against every chart
+    cmds:
+    - pre-commit run --all-files
+    - task: charts:ct-lint
+
+  docs:
+    desc: Regenerate every chart README with helm-docs
+    cmds:
+    - task: charts:docs
+
+  check:
+    desc: Aggregate quality gate (lint)
+    cmds:
+    - task: lint

@@ -15,3 +15,6 @@ charts/**/charts
 .envrc
 Gemfile.lock
 angel.yaml
+
+# In-flight state of resumable Claude Code skills
+/.resume/
