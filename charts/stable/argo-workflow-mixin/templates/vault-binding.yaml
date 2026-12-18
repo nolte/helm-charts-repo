@@ -10,6 +10,7 @@ metadata:
     {{- include "argo-workflows-execution.labels" . | nindent 4 }}
 subjects:
 - kind: ServiceAccount
+  namespace: {{ .Release.Namespace }}
   name: {{ include "argo-workflows-execution.serviceAccountName" . }}
   apiGroup: ""
 roleRef:
@@ -19,5 +20,5 @@ roleRef:
   kind: Role
   {{- end }}
   name: {{ include "argo-workflows-execution.roleVaultInjectorName" . }}
-  apiGroup: ""
+  apiGroup: rbac.authorization.k8s.io
 {{- end }}

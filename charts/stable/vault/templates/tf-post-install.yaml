@@ -1,17 +1,15 @@
-# This example demonstrates the use of a git repo as a hard-wired input artifact.
-# The argo repo is cloned to its target destination at '/src' for the main container to consume.
+# Argo CD PostSync hook that runs the WorkflowTemplate flow-tf-vault-baseline after every sync.
+# BeforeHookCreation deletes the previous run first, so the fixed name does not collide on re-sync.
 apiVersion: argoproj.io/v1alpha1
 kind: Workflow
 metadata:
   name: post-sync-vault
   labels:
-    app.kubernetes.io/name: vault-config-workflow
-    helm.sh/chart: vault-config-workflow
-    app.kubernetes.io/instance: {{ .Release.Name }}
-    app.kubernetes.io/managed-by: {{ .Release.Service }}
+    {{- include "vault-config.labels" . | nindent 4 }}
   annotations:
     argocd.argoproj.io/sync-wave: "5"
     argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
 spec:
   entrypoint: exec
   templates:

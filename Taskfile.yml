@@ -27,9 +27,11 @@ tasks:
     - task: charts:ct-lint
 
   docs:
-    desc: Regenerate every chart README with helm-docs
+    desc: Regenerate every chart README with helm-docs (pinned container via pre-commit)
     cmds:
-    - task: charts:docs
+    # pre-commit exits 1 when the hook rewrote files; a second run then passes
+    # unless helm-docs itself fails.
+    - pre-commit run helm-docs-container --all-files || pre-commit run helm-docs-container --all-files
 
   check:
     desc: Aggregate quality gate (lint)

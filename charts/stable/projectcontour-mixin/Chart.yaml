@@ -1,6 +1,20 @@
 apiVersion: v2
 appVersion: 0.1.0
-description: A Helm chart Project Contoure (Ingress) Manifests
+description: Deploys a Contour HTTPProxy with optional TLS termination and an optional cert-manager Certificate for its TLS secret.
 name: projectcontour-mixin
 type: application
-version: 0.2.0
+version: 0.3.0
+home: https://github.com/nolte/helm-charts-repo/tree/main/charts/stable/projectcontour-mixin
+sources:
+  - https://github.com/nolte/helm-charts-repo
+  - https://github.com/projectcontour/contour
+  - https://github.com/cert-manager/cert-manager
+keywords:
+  - contour
+  - httpproxy
+  - ingress
+  - cert-manager
+  - tls
+maintainers:
+  - name: nolte
+    url: https://github.com/nolte

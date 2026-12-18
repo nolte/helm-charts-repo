@@ -1,1 +1,47 @@
-{{- define "custom.usageSection" -}}{{- end -}}
+{{- define "custom.usageSection" -}}
+## Usage
+
+The chart renders nothing with the default values. Each resource is toggled separately:
+
+- `httpProxy.create=true` renders a Contour `HTTPProxy` named `httpProxy.name` in the release namespace
+  with the virtual host `httpProxy.fqdn`, TLS termination using the secret `httpProxy.tls.secretName`, and
+  the routes from `httpProxy.routes` copied verbatim into `spec.routes`. Set `httpProxy.tls.secretName: ""`
+  to omit the `tls` block and serve the virtual host over plain HTTP.
+- `certificate.create=true` renders a cert-manager `Certificate` that writes the TLS secret referenced by
+  the HTTPProxy. By default its common name, secret name and DNS name are derived from the
+  `httpProxy` values.
+
+Always set `httpProxy.routes`: the default route to `argo-workflows-server:2746` is an example kept for
+existing consumers.
+
+All string values (including routes) are rendered through `tpl`, so they may reference other values,
+e.g. `{{ "{{" }} .Release.Name {{ "}}" }}`.
+
+Prerequisites:
+
+- [Contour](https://projectcontour.io/) with its CRDs installed (for `HTTPProxy`).
+- [cert-manager](https://cert-manager.io/) and a matching issuer, only when `certificate.create=true`.
+
+Minimal values:
+
+```yaml
+httpProxy:
+  create: true
+  fqdn: app.example.com
+  tls:
+    secretName: app-tls
+  routes:
+    - services:
+        - name: my-app
+          port: 8080
+certificate:
+  create: true
+  dnsNames:
+    - app.example.com
+  issuerRef:
+    kind: ClusterIssuer
+    name: letsencrypt
+```
+
+The bundled `values-example.yaml` enables the HTTPProxy for an Argo Workflows server on port `2746`.
+{{- end -}}

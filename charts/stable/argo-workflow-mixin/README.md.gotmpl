@@ -1,1 +1,60 @@
-{{- define "custom.usageSection" -}}{{- end -}}
+{{- define "custom.usageSection" -}}
+## Usage
+
+The chart adds configuration jobs to an application deployed by ArgoCD. With default values it renders nothing.
+
+Rendered resources:
+
+- For every entry in `configurationWorkflows`:
+  - a `WorkflowTemplate` named after the key. The pod gets Vault agent annotations (role `argo-workflows`,
+    S3 credentials from `secrets-tf/services/s3/users/admin` as `AWS_SHARED_CREDENTIALS_FILE`), checks out
+    `source.repo` to `/src` (`source.revision`, default `main`), changes into `source.path` when set and runs
+    `terragrunt run --all <terraform.action>` (`type: terragrunt`; requires the redesigned Terragrunt CLI, e.g. Terragrunt 1.x — images with older Terragrunt releases fail since chart 0.10.0) and/or the lines
+    from `script.source`. Runs of the same entry are serialized by a mutex.
+  - a `Workflow` with the `argocd.argoproj.io/hook` annotation (`argocdHook` of the entry, else
+    `global.argocd.hook`, default `PostSync`) that runs the template during an ArgoCD sync.
+  - a `CronWorkflow` when `schedules` is set, to re-apply the configuration periodically and revert drift.
+- `ConfigMap` `tf-static-endpoints` (`cmTfStaticEndpoints.create`) with `AWS_S3_ENDPOINT`, `AWS_ENDPOINT_URL_S3`,
+  `VAULT_ADDR` and `KEYCLOAK_URL`; every workflow loads it via `envFrom` (marked `optional`).
+- `ServiceAccount` (`serviceAccount.create`) and roles/bindings for the Argo executor
+  (`role.executor` / `roleBinding.executor`), the Terraform Kubernetes state backend (`role.tfState` /
+  `roleBinding.tfState`) and Vault injection (`role.vaultInjector` / `roleBinding.vaultInjector`).
+  The workflows only run as this ServiceAccount with `serviceAccount.useInWorkflows: true`; otherwise they use the
+  Argo Workflows default ServiceAccount (for example `controller.workflowDefaults.spec.serviceAccountName`).
+
+Security notes:
+
+- `role.tfState` grants full read/write access to `secrets` and `leases`, `role.vaultInjector` grants
+  `pods/exec`. Keep the scope namespaced: `roleBinding.type: Role` renders a `RoleBinding`, which limits even a
+  `ClusterRole` to the release namespace; `roleBinding.type: ClusterRole` renders a `ClusterRoleBinding` and
+  grants these permissions in every namespace.
+- The default ServiceAccount name `argo-workflows-executer` (spelling kept for compatibility) may be referenced by
+  Vault Kubernetes auth roles; changing it requires updating those roles.
+
+Prerequisites:
+
+- Argo Workflows (CRDs and controller) in the cluster; ArgoCD for the hook `Workflow`.
+- Vault with the Agent Injector and a Kubernetes auth role `argo-workflows` that can read the injected secret paths.
+- An S3-compatible Terraform state backend reachable at `cmTfStaticEndpoints.s3`.
+
+Minimal example:
+
+```yaml
+cmTfStaticEndpoints:
+  create: true
+configurationWorkflows:
+  configure-dns:
+    type: terragrunt
+    terraform:
+      action: apply
+    schedules:
+      - "17 * * * *"
+    source:
+      repo: https://github.com/example/infra.git
+      path: ./dns
+      revision: main
+```
+
+A complete example with bash and terragrunt workflows, Vault secret templates and extra environment variables is
+provided in `values-example.yaml`.
+{{- end -}}

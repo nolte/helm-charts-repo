@@ -7,6 +7,6 @@ metadata:
     {{- include "cert-wildcard.labels" . | nindent 4 }}
 spec:
   delegations:
-  - secretName: wildcard-duckdns-org-tls
-    targetNamespaces: ["*"]
+  - secretName: {{ .Values.secretName }}
+    targetNamespaces: {{ .Values.tlsDelegation.targetNamespaces | toJson }}
 {{- end }}

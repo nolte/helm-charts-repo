@@ -36,12 +36,12 @@ helm install fritz-exporter nolte-charts/fritz-exporter
 
 ### Local development
 
-Prerequisites: [Task](https://taskfile.dev/), [pre-commit](https://pre-commit.com/), Helm, helm-docs, and Docker (for `ct lint`).
+Prerequisites: [Task](https://taskfile.dev/), [pre-commit](https://pre-commit.com/), Helm, and Docker (for `ct lint` and helm-docs).
 
 ```sh
 task setup   # install the pre-commit hooks
 task lint    # pre-commit + chart-testing lint over all charts
-task docs    # regenerate every chart README
+task docs    # regenerate every chart README (helm-docs, also runs as pre-commit hook)
 ```
 
 Work on a single chart by passing its type and name:
@@ -50,7 +50,6 @@ Work on a single chart by passing its type and name:
 export CHART_TYPE=stable CHART=fritz-exporter
 task chart:lint      # helm lint incl. dependency update
 task chart:ct-lint   # chart-testing lint
-task chart:docs      # regenerate the chart README
 ```
 
 Bump the chart `version` in `Chart.yaml` with every change to a chart; `ct lint` in CI enforces it.

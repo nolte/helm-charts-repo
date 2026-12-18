@@ -1,41 +1,86 @@
 # vault
 
-![Version: 0.9.1](https://img.shields.io/badge/Version-0.9.1-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square)
+![Version: 0.13.0](https://img.shields.io/badge/Version-0.13.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square)
 
-Preconfigured Vault Deployment
+Deploys an Argo Workflows WorkflowTemplate and an Argo CD PostSync Workflow that apply the Terragrunt-based Vault baseline configuration, plus a ServiceAccount token Secret for the Vault Kubernetes auth method.
+
+**Homepage:** <https://github.com/nolte/helm-charts-repo/tree/main/charts/stable/vault>
+
+## Installing the chart
+
+```sh
+helm repo add nolte-charts https://nolte.github.io/helm-charts-repo/
+helm repo update
+helm install vault nolte-charts/vault --namespace <namespace>
+```
+
+## Usage
+
+This chart does not deploy Vault itself. It is installed next to an existing Vault deployment (for example the [HashiCorp Vault Helm chart](https://github.com/hashicorp/vault-helm)) and applies the baseline Vault configuration with Terragrunt after each Argo CD sync.
+
+### Rendered resources
+
+All resources are always rendered; there are no toggles.
+
+| Resource | Name | Purpose |
+|----------|------|---------|
+| `Secret` (`kubernetes.io/service-account-token`) | `vault-k8s-auth-secret` | Long-lived token for the ServiceAccount `vault`, used by the Vault Kubernetes auth method |
+| `WorkflowTemplate` | `flow-tf-vault-baseline` | Clones `postconfig.repo` (default `https://github.com/nolte/k8s-home-lab.git`) at `postconfig.revision` and runs `terragrunt apply` in `postconfig.path` using the image `postconfig.image` |
+| `Workflow` | `post-sync-vault` | Argo CD `PostSync` hook (sync wave `5`, delete policy `BeforeHookCreation`) that runs the template above |
+
+### Prerequisites
+
+* Argo Workflows with its CRDs installed (`argoproj.io/v1alpha1`).
+* Argo CD, if the `post-sync-vault` Workflow should run as a PostSync hook.
+* A ServiceAccount `vault` in the release namespace (created by the Vault chart).
+* A Secret `vault-initial-keys` with key `root_token` in the release namespace; it is passed as `VAULT_TOKEN`.
+
+### Security
+
+The workflow runs `terragrunt apply -auto-approve` with the Vault **root token** (`vault-initial-keys/root_token`). Whoever can push to the checked-out revision of `postconfig.repo` can therefore change any Vault configuration without review. The default `postconfig.revision: master` follows a moving branch and is kept only for compatibility. To reduce the risk:
+
+* Pin `postconfig.revision` to a commit SHA or a protected tag and bump it deliberately.
+* Protect the branch or tag in `postconfig.repo` (required reviews, no force pushes).
+* Keep `postconfig.image` pinned to an explicit tag.
+
+### Example
+
+```yaml
+address: http://vault.{{ .Release.Namespace }}.svc:8200
+postconfig:
+  # pin to a reviewed commit, see Security above
+  revision: 0123456789abcdef0123456789abcdef01234567
+  image: alpine/terragrunt:1.17.1
+```
+
+### Links
+
+* https://github.com/external-secrets/external-secrets
+* https://www.linkedin.com/pulse/secret-management-kubernetes-external-secrets-hashicorp-stephen-kuntz
+
+## Maintainers
+
+| Name | Email | URL |
+| ---- | ------ | --- |
+| nolte |  | <https://github.com/nolte> |
 
 ## Source Code
 
+* <https://github.com/nolte/helm-charts-repo>
 * <https://github.com/hashicorp/vault-helm>
-
-## Requirements
-
-| Repository | Name | Version |
-|------------|------|---------|
-| https://helm.releases.hashicorp.com | vault | 0.20.1 |
-| https://nolte.github.io/helm-charts-repo/ | argo-workflows-execution(argo-workflow-mixin) | 0.4.3 |
+* <https://github.com/nolte/k8s-home-lab>
+* <https://github.com/argoproj/argo-workflows>
 
 ## Values
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| address | string | `"http://vault.{{ .Release.Namespace }}.svc:8200"` |  |
-| argo-workflows-execution.cmTfStaticEndpoints.create | bool | `false` |  |
-| argo-workflows-execution.role.tfState.create | bool | `false` |  |
-| argo-workflows-execution.role.tfState.name | string | `"argo-workflows-execution"` |  |
-| argo-workflows-execution.role.type | string | `"ClusterRole"` |  |
-| argo-workflows-execution.role.vaultInjector.create | bool | `false` |  |
-| argo-workflows-execution.role.vaultInjector.name | string | `"argo-workflows-execution"` |  |
-| argo-workflows-execution.roleBinding.tfState.create | bool | `true` |  |
-| argo-workflows-execution.roleBinding.type | string | `"Role"` |  |
-| argo-workflows-execution.roleBinding.vaultInjector.create | bool | `true` |  |
-| argo-workflows-execution.serviceAccount.create | bool | `true` |  |
-| httpProxy.create | bool | `false` |  |
-| httpProxy.fqdn | string | `"vault.smart-home.k8sservices.local"` |  |
-| httpProxy.tls.secretName | string | `"cert-manager/wildcard-duckdns-org-tls"` |  |
-| vault.server.ingress.enabled | bool | `false` |  |
+| address | string | `http://vault.<release namespace>.svc:8200` | Vault API address passed as `VAULT_ADDR` to the Terragrunt run. Rendered with `tpl`, so template expressions are allowed. |
+| postconfig | object | see keys below | Settings for the post-install configuration workflow. |
+| postconfig.revision | string | `"master"` | Git revision (branch, tag or commit) of `postconfig.repo` checked out for the Terragrunt run. **Security:** the workflow runs `terragrunt apply -auto-approve` with the Vault root token, so whoever can push to this revision controls Vault. Pin it to a commit SHA or a protected tag; the default branch `master` is kept only for compatibility. |
+| postconfig.repo | string | `"https://github.com/nolte/k8s-home-lab.git"` | Git repository (HTTPS URL) that holds the Terragrunt configuration. |
+| postconfig.path | string | `"./src/applications/vault/configuration/baseline"` | Directory inside `postconfig.repo` in which `terragrunt` is executed. |
+| postconfig.image | string | `"alpine/terragrunt:1.17.1"` | Container image that runs Terragrunt. Pinned to an explicit tag (the `alpine/terragrunt` tag is the bundled Terraform version). |
 
-## Links
-
-* https://github.com/external-secrets/external-secrets
-* https://www.linkedin.com/pulse/secret-management-kubernetes-external-secrets-hashicorp-stephen-kuntz
+----------------------------------------------
+Generated by [helm-docs](https://github.com/norwoodj/helm-docs) from `charts/README.md.gotmpl` and the chart's `README.md.gotmpl`. Edit those templates or the `# --` comments in `values.yaml`, never this file.

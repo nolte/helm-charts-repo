@@ -1,16 +1,84 @@
 # cert-wildcard
 
-![Version: 0.3.2](https://img.shields.io/badge/Version-0.3.2-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 1.16.0](https://img.shields.io/badge/AppVersion-1.16.0-informational?style=flat-square)
+![Version: 0.4.0](https://img.shields.io/badge/Version-0.4.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 1.16.0](https://img.shields.io/badge/AppVersion-1.16.0-informational?style=flat-square)
 
-A Helm chart for Kubernetes
+Deploys a cert-manager wildcard Certificate for a configurable DNS zone, optionally with a Contour TLSCertificateDelegation that shares the resulting secret with other namespaces (all by default).
+
+**Homepage:** <https://github.com/nolte/helm-charts-repo/tree/main/charts/stable/cert-wildcard>
+
+## Installing the chart
+
+```sh
+helm repo add nolte-charts https://nolte.github.io/helm-charts-repo/
+helm repo update
+helm install cert-wildcard nolte-charts/cert-wildcard --namespace <namespace>
+```
+
+## Usage
+
+The chart renders:
+
+- a cert-manager `Certificate` for `*.<dnsName>`, signed by the issuer named in `issuerName`
+  (kind `issuerKind`, default `ClusterIssuer`). The TLS key pair is stored in the secret `secretName`
+  (default `wildcard-duckdns-org-tls`) in the release namespace.
+- a Contour `TLSCertificateDelegation` (only with `tlsDelegation.create=true`) that delegates this secret
+  to the namespaces in `tlsDelegation.targetNamespaces`, so `HTTPProxy` resources there can reference it
+  as `<release-namespace>/<secretName>`. The default `["*"]` delegates the wildcard certificate to every
+  namespace; restrict the list on shared clusters.
+
+`dnsName` has no default: rendering fails with an error until it is set.
+
+Prerequisites:
+
+- [cert-manager](https://cert-manager.io/) with an issuer able to solve DNS-01 challenges for the
+  wildcard domain (for example the DuckDNS webhook).
+- [Contour](https://projectcontour.io/) CRDs, only when `tlsDelegation.create=true`.
+
+Minimal values:
+
+```yaml
+dnsName: example.duckdns.org
+issuerName: letsencrypt-dns01
+tlsDelegation:
+  create: true
+```
+
+`certificateTemplate` is passed as `spec.secretTemplate` to the Certificate and sets annotations/labels
+on the generated secret.
+
+Bundled examples (combine them with `dnsName`):
+
+- `values-contour-tls-delegate.yaml` - enables the Contour `TLSCertificateDelegation`.
+- `values-reflector.yaml` - sets `certificateTemplate` with
+  [kubernetes-reflector](https://github.com/emberstack/kubernetes-reflector) annotations that mirror
+  the secret into all namespaces.
+
+## Maintainers
+
+| Name | Email | URL |
+| ---- | ------ | --- |
+| nolte |  | <https://github.com/nolte> |
+
+## Source Code
+
+* <https://github.com/nolte/helm-charts-repo>
+* <https://github.com/cert-manager/cert-manager>
+* <https://github.com/projectcontour/contour>
+* <https://github.com/emberstack/kubernetes-reflector>
 
 ## Values
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| dnsName | string | `"dev44-just-homestyle.duckdns.org"` |  |
-| fullnameOverride | string | `""` |  |
-| issuerName | string | `"cert-manager-webhook-duckdns-production"` |  |
-| nameOverride | string | `""` |  |
-| tlsDelegation.create | bool | `false` |  |
+| fullnameOverride | string | `""` | Override the full name of the rendered resources (Certificate and TLSCertificateDelegation). |
+| nameOverride | string | `""` | Override the chart name part of the resource names. |
+| dnsName | string | `""` | **Required.** DNS zone the wildcard certificate is issued for; the chart requests `*.<dnsName>`. Rendering fails if it is empty. Rendered through `tpl`, so template expressions are allowed. |
+| issuerName | string | `"cert-manager-webhook-duckdns-production"` | Name of the cert-manager issuer that signs the certificate. Rendered through `tpl`. |
+| issuerKind | string | `"ClusterIssuer"` | Kind of the cert-manager issuer referenced by `issuerName` (`ClusterIssuer` or `Issuer`). An `Issuer` must live in the release namespace. |
+| secretName | string | `"wildcard-duckdns-org-tls"` | Name of the secret the issued TLS key pair is written to, in the release namespace. HTTPProxies in other namespaces reference it as `<release-namespace>/<secretName>`. |
+| certificateTemplate | object | `{}` | Passed verbatim as `spec.secretTemplate` of the Certificate; sets `annotations` and `labels` on the generated secret (for example kubernetes-reflector annotations, see `values-reflector.yaml`). Omitted from the Certificate when empty. |
+| tlsDelegation.create | bool | `false` | Render a Contour `TLSCertificateDelegation` that allows HTTPProxies in `tlsDelegation.targetNamespaces` to reference the wildcard secret. |
+| tlsDelegation.targetNamespaces | list | `["*"]` | Namespaces allowed to reference the secret. The default `["*"]` delegates the wildcard certificate to **every** namespace, so any tenant able to create an HTTPProxy can serve traffic with it; list explicit namespaces to restrict this. |
 
+----------------------------------------------
+Generated by [helm-docs](https://github.com/norwoodj/helm-docs) from `charts/README.md.gotmpl` and the chart's `README.md.gotmpl`. Edit those templates or the `# --` comments in `values.yaml`, never this file.

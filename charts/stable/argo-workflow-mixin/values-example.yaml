@@ -36,8 +36,6 @@ serviceAccount:
 configurationWorkflows:
   post-install:
     type: bash
-    workflow: true
-
     script:
       image: alpine/terragrunt:latest
       source: |-
@@ -66,7 +64,6 @@ configurationWorkflows:
           name: harbor-admin
   post-sync:
     type: terragrunt
-    workflow: true
     # Periodic reconcile: picks up code changes from git and reverts drift.
     schedules:
       - "17 * * * *"

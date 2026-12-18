@@ -1,3 +1,42 @@
 {{- define "custom.usageSection" -}}
+## Usage
 
+The chart renders plain [External Secrets Operator](https://external-secrets.io/) resources that read secrets from HashiCorp Vault, so the values committed to Git contain only references, never secret values.
+
+### Rendered resources
+
+| Resource | Rendered when | Notes |
+|----------|---------------|-------|
+| `SecretStore` (`secretstore.name`, default `vault-backend`) | `secretstore.create: true` | Vault provider, KV version `secretstore.kvVersion` (default `v2`), Kubernetes auth |
+| `ServiceAccount` | `secretstore.create: true` and `secretstore.serviceAccount.create: true` | Name from `secretstore.serviceAccount.name` |
+| `ExternalSecret` | one per entry in `secrets` | Refresh interval `refreshInterval` (default `1h`, overridable per entry), creation policy `Owner`, references the `SecretStore` `secretstore.name` |
+
+### Prerequisites
+
+* External Secrets Operator **0.16.0 or newer** with its CRDs installed. The chart renders API `external-secrets.io/v1`, which ESO serves since 0.16.0; ESO 0.17.0 and newer no longer serve `v1beta1`.
+* A reachable Vault server with a KV engine (version `secretstore.kvVersion`) mounted at `secretstore.path`.
+* The Vault Kubernetes auth method enabled at `secretstore.mountPath`, with a role (`secretstore.role`) bound to the ServiceAccount and namespace of this release.
+
+### Example
+
+```yaml
+secretstore:
+  create: true
+  serviceAccount:
+    create: true
+secrets:
+  gitea-admin-secret:
+    additionalLabels:
+      app.kubernetes.io/part-of: gitea
+    data:
+      - name: password                     # key in the Kubernetes Secret
+        key: services/gitea/users/admin    # path of the Vault secret
+        property: password                 # field inside the Vault secret
+```
+
+A complete example is available in [`values-example.yaml`](values-example.yaml).
+
+### Upgrading from 1.x
+
+Version 2.0.0 switches both resources from `external-secrets.io/v1beta1` to `external-secrets.io/v1`. Upgrade the External Secrets Operator to 0.16.0 or newer before upgrading this chart. The values of 1.x keep working unchanged; `fullnameOverride` was removed because no template used it.
 {{- end -}}

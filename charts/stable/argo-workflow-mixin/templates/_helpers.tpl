@@ -90,8 +90,13 @@ Create the name of the Role to use
 
 
 
+{{/*
+Name of the Terraform state Role. Uses role.tfState.name; falls back to
+role.vaultInjector.name (the name source of chart versions < 0.10.0) and then the fullname.
+*/}}
 {{- define "argo-workflows-execution.roleK8SStateName" -}}
-{{- printf "%s-%s" (default (include "argo-workflows-execution.fullname" .) .Values.role.vaultInjector.name) "state" | trunc 63 | trimSuffix "-" }}
+{{- $base := .Values.role.tfState.name | default .Values.role.vaultInjector.name | default (include "argo-workflows-execution.fullname" .) }}
+{{- printf "%s-%s" $base "state" | trunc 63 | trimSuffix "-" }}
 {{- end }}
 
 {{- define "argo-workflows-execution.roleExecutorName" -}}

@@ -1,7 +1,45 @@
 {{- define "custom.usageSection" -}}
-## Links
+## Usage
+
+This chart does not deploy Vault itself. It is installed next to an existing Vault deployment (for example the [HashiCorp Vault Helm chart](https://github.com/hashicorp/vault-helm)) and applies the baseline Vault configuration with Terragrunt after each Argo CD sync.
+
+### Rendered resources
+
+All resources are always rendered; there are no toggles.
+
+| Resource | Name | Purpose |
+|----------|------|---------|
+| `Secret` (`kubernetes.io/service-account-token`) | `vault-k8s-auth-secret` | Long-lived token for the ServiceAccount `vault`, used by the Vault Kubernetes auth method |
+| `WorkflowTemplate` | `flow-tf-vault-baseline` | Clones `postconfig.repo` (default `https://github.com/nolte/k8s-home-lab.git`) at `postconfig.revision` and runs `terragrunt apply` in `postconfig.path` using the image `postconfig.image` |
+| `Workflow` | `post-sync-vault` | Argo CD `PostSync` hook (sync wave `5`, delete policy `BeforeHookCreation`) that runs the template above |
+
+### Prerequisites
+
+* Argo Workflows with its CRDs installed (`argoproj.io/v1alpha1`).
+* Argo CD, if the `post-sync-vault` Workflow should run as a PostSync hook.
+* A ServiceAccount `vault` in the release namespace (created by the Vault chart).
+* A Secret `vault-initial-keys` with key `root_token` in the release namespace; it is passed as `VAULT_TOKEN`.
+
+### Security
+
+The workflow runs `terragrunt apply -auto-approve` with the Vault **root token** (`vault-initial-keys/root_token`). Whoever can push to the checked-out revision of `postconfig.repo` can therefore change any Vault configuration without review. The default `postconfig.revision: master` follows a moving branch and is kept only for compatibility. To reduce the risk:
+
+* Pin `postconfig.revision` to a commit SHA or a protected tag and bump it deliberately.
+* Protect the branch or tag in `postconfig.repo` (required reviews, no force pushes).
+* Keep `postconfig.image` pinned to an explicit tag.
+
+### Example
+
+```yaml
+address: http://vault.{{ "{{" }} .Release.Namespace {{ "}}" }}.svc:8200
+postconfig:
+  # pin to a reviewed commit, see Security above
+  revision: 0123456789abcdef0123456789abcdef01234567
+  image: alpine/terragrunt:1.17.1
+```
+
+### Links
 
 * https://github.com/external-secrets/external-secrets
 * https://www.linkedin.com/pulse/secret-management-kubernetes-external-secrets-hashicorp-stephen-kuntz
-
 {{- end -}}

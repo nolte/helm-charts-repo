@@ -1,27 +1,45 @@
+# -- Unused by the templates (only referenced by the unused `projectcontour-mixin.fullname` helper); kept for chart convention.
 fullnameOverride: ''
+# -- Override the chart name used in the `app.kubernetes.io/name` label.
 nameOverride: ''
 
 httpProxy:
+  # -- Render the Contour `HTTPProxy`.
   create: false
+  # -- Name of the HTTPProxy resource. Rendered through `tpl`; falls back to `http-proxy` when empty.
+  name: http-proxy
+  # -- Fully qualified domain name of the virtual host (`spec.virtualhost.fqdn`). Rendered through `tpl`.
   fqdn: "test.local"
   tls:
+    # -- TLS secret used for TLS termination (`<name>` in the release namespace or a delegated `<namespace>/<name>`).
+    # Rendered through `tpl`. Set to `""` to omit the `tls` block and serve the virtual host over plain HTTP.
     secretName: httpproxy-tls
+  # -- Contour route list, copied verbatim into `spec.routes` (rendered through `tpl`).
+  # See the HTTPProxy API reference for the accepted fields (`conditions`, `services`, `timeoutPolicy`, ...).
+  # Override it for every application; the default is an example kept for existing consumers.
+  # @default -- one route to service `argo-workflows-server` on port `2746`
   routes:
   - services:
     - name: argo-workflows-server
       port: 2746
 
 certificate:
+  # -- Render a cert-manager `Certificate` that issues the TLS secret for the HTTPProxy.
   create: false
+  # -- Name of the Certificate resource. Rendered through `tpl`.
   name: certificate
+  # -- Certificate common name. Rendered through `tpl`.
+  # @default -- value of `httpProxy.fqdn`
   commonName: "{{ tpl .Values.httpProxy.fqdn . }}"
-  secretName: "{{ tpl .Values.httpProxy.tls.secretName . }}"
+  # -- Secret the issued certificate is written to. Rendered through `tpl`. Set it explicitly when `httpProxy.tls.secretName` is empty.
+  # @default -- value of `httpProxy.tls.secretName`
+  secretName: "{{ tpl ((.Values.httpProxy.tls).secretName | default \"\") . }}"
+  # -- Subject alternative names; each entry is rendered through `tpl`. `dnsNames` is omitted when the list is empty.
+  # @default -- value of `httpProxy.fqdn`
   dnsNames:
-    # Ingress domain
     - "{{ tpl .Values.httpProxy.fqdn . }}"
-    # Internal domain
-    - minio-hl-svc
-    - minio-hl-svc.default.svc.cluster.local
   issuerRef:
+    # -- Kind of the cert-manager issuer (`ClusterIssuer` or `Issuer`). Rendered through `tpl`.
     kind: ClusterIssuer
+    # -- Name of the cert-manager issuer. Rendered through `tpl`.
     name: selfsigned-cluster-issuer

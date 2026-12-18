@@ -1,4 +1,18 @@
+# -- Vault API address passed as `VAULT_ADDR` to the Terragrunt run. Rendered with `tpl`, so template expressions are allowed.
+# @default -- `http://vault.<release namespace>.svc:8200`
 address: http://vault.{{ .Release.Namespace }}.svc:8200
 
+# -- Settings for the post-install configuration workflow.
+# @default -- see keys below
 postconfig:
+  # -- Git revision (branch, tag or commit) of `postconfig.repo` checked out for the Terragrunt run.
+  # **Security:** the workflow runs `terragrunt apply -auto-approve` with the Vault root token, so whoever can
+  # push to this revision controls Vault. Pin it to a commit SHA or a protected tag; the default branch `master`
+  # is kept only for compatibility.
   revision: master
+  # -- Git repository (HTTPS URL) that holds the Terragrunt configuration.
+  repo: https://github.com/nolte/k8s-home-lab.git
+  # -- Directory inside `postconfig.repo` in which `terragrunt` is executed.
+  path: ./src/applications/vault/configuration/baseline
+  # -- Container image that runs Terragrunt. Pinned to an explicit tag (the `alpine/terragrunt` tag is the bundled Terraform version).
+  image: alpine/terragrunt:1.17.1

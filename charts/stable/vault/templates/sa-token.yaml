@@ -5,8 +5,5 @@ metadata:
   annotations:
     kubernetes.io/service-account.name: vault
   labels:
-    app.kubernetes.io/name: vault-config-workflow
-    helm.sh/chart: vault-config-workflow
-    app.kubernetes.io/instance: {{ .Release.Name }}
-    app.kubernetes.io/managed-by: {{ .Release.Service }}
+    {{- include "vault-config.labels" . | nindent 4 }}
 type: kubernetes.io/service-account-token
