@@ -9,7 +9,7 @@ Rendered resources:
   - a `WorkflowTemplate` named after the key. The pod gets Vault agent annotations (role `argo-workflows`,
     S3 credentials from `secrets-tf/services/s3/users/admin` as `AWS_SHARED_CREDENTIALS_FILE`), checks out
     `source.repo` to `/src` (`source.revision`, default `main`), changes into `source.path` when set and runs
-    `terragrunt run --all <terraform.action>` (`type: terragrunt`, new Terragrunt CLI as shipped in 1.x) and/or the lines
+    `terragrunt run --all <terraform.action>` (`type: terragrunt`; requires the redesigned Terragrunt CLI, e.g. Terragrunt 1.x — images with older Terragrunt releases fail since chart 0.10.0) and/or the lines
     from `script.source`. Runs of the same entry are serialized by a mutex.
   - a `Workflow` with the `argocd.argoproj.io/hook` annotation (`argocdHook` of the entry, else
     `global.argocd.hook`, default `PostSync`) that runs the template during an ArgoCD sync.

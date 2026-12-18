@@ -33,7 +33,7 @@ certificate:
   commonName: "{{ tpl .Values.httpProxy.fqdn . }}"
   # -- Secret the issued certificate is written to. Rendered through `tpl`. Set it explicitly when `httpProxy.tls.secretName` is empty.
   # @default -- value of `httpProxy.tls.secretName`
-  secretName: "{{ tpl .Values.httpProxy.tls.secretName . }}"
+  secretName: "{{ tpl ((.Values.httpProxy.tls).secretName | default \"\") . }}"
   # -- Subject alternative names; each entry is rendered through `tpl`. `dnsNames` is omitted when the list is empty.
   # @default -- value of `httpProxy.fqdn`
   dnsNames:

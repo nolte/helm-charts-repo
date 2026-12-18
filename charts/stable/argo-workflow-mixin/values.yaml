@@ -25,6 +25,9 @@ global:
   workflow:
     terragrunt:
       # -- Default terragrunt container image for all workflows; overridden per workflow by `script.image`.
+      # Since chart 0.10.0 the script uses the redesigned Terragrunt CLI (`terragrunt run --all ... --non-interactive
+      # --no-color`); images must ship a Terragrunt release with that CLI (verified with Terragrunt 1.0.4 in
+      # `alpine/terragrunt:1.15.3`). Older images fail with an unknown command/flag error.
       image: alpine/terragrunt:1.15.3
 
 role:
@@ -34,9 +37,10 @@ role:
     # Security: as `ClusterRole` bound via `ClusterRoleBinding` this grants read/write access to every Secret in
     # the cluster; prefer `role.type: Role` or a namespaced `RoleBinding`.
     create: false
-    # -- Base name of the state role (and its binding). Falls back to `role.vaultInjector.name`, then to the chart
-    # fullname, when empty.
-    name: argo-workflows-execution
+    # -- Base name of the state role (and its binding). Empty by default so it falls back to
+    # `role.vaultInjector.name` (the name source before chart 0.10.0, keeps existing role names), then to the
+    # chart fullname.
+    name: ''
   # -- Kind of the roles to create: `ClusterRole` or `Role` (namespaced). A `ClusterRole` only grants
   # cluster-wide permissions when bound by a `ClusterRoleBinding` (`roleBinding.type: ClusterRole`).
   type: ClusterRole

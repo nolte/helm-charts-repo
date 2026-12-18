@@ -24,7 +24,7 @@ Rendered resources:
   - a `WorkflowTemplate` named after the key. The pod gets Vault agent annotations (role `argo-workflows`,
     S3 credentials from `secrets-tf/services/s3/users/admin` as `AWS_SHARED_CREDENTIALS_FILE`), checks out
     `source.repo` to `/src` (`source.revision`, default `main`), changes into `source.path` when set and runs
-    `terragrunt run --all <terraform.action>` (`type: terragrunt`, new Terragrunt CLI as shipped in 1.x) and/or the lines
+    `terragrunt run --all <terraform.action>` (`type: terragrunt`; requires the redesigned Terragrunt CLI, e.g. Terragrunt 1.x — images with older Terragrunt releases fail since chart 0.10.0) and/or the lines
     from `script.source`. Runs of the same entry are serialized by a mutex.
   - a `Workflow` with the `argocd.argoproj.io/hook` annotation (`argocdHook` of the entry, else
     `global.argocd.hook`, default `PostSync`) that runs the template during an ArgoCD sync.
@@ -97,9 +97,9 @@ provided in `values-example.yaml`.
 | cmTfStaticEndpoints.vaultEndpoint | string | `"http://vault.vault.svc:8200"` | Vault address; exported as `VAULT_ADDR`. |
 | cmTfStaticEndpoints.keycloak | string | `"http://keycloak.keycloak.svc"` | Keycloak base URL; exported as `KEYCLOAK_URL`. |
 | global.argocd.hook | string | `"PostSync"` | Default value of the `argocd.argoproj.io/hook` annotation on the generated hook `Workflow` (e.g. `PreSync`, `Sync`, `PostSync`). Rendered with `tpl`. |
-| global.workflow.terragrunt.image | string | `"alpine/terragrunt:1.15.3"` | Default terragrunt container image for all workflows; overridden per workflow by `script.image`. |
+| global.workflow.terragrunt.image | string | `"alpine/terragrunt:1.15.3"` | no-color`); images must ship a Terragrunt release with that CLI (verified with Terragrunt 1.0.4 in `alpine/terragrunt:1.15.3`). Older images fail with an unknown command/flag error. |
 | role.tfState.create | bool | `false` | Create a role granting full access (list/get/watch/create/update/patch/delete) to `secrets` and `coordination.k8s.io/leases` (Terraform `kubernetes` state backend). Name suffix `-state`. Security: as `ClusterRole` bound via `ClusterRoleBinding` this grants read/write access to every Secret in the cluster; prefer `role.type: Role` or a namespaced `RoleBinding`. |
-| role.tfState.name | string | `"argo-workflows-execution"` | Base name of the state role (and its binding). Falls back to `role.vaultInjector.name`, then to the chart fullname, when empty. |
+| role.tfState.name | string | `""` | Base name of the state role (and its binding). Empty by default so it falls back to `role.vaultInjector.name` (the name source before chart 0.10.0, keeps existing role names), then to the chart fullname. |
 | role.type | string | `"ClusterRole"` | Kind of the roles to create: `ClusterRole` or `Role` (namespaced). A `ClusterRole` only grants cluster-wide permissions when bound by a `ClusterRoleBinding` (`roleBinding.type: ClusterRole`). |
 | role.vaultInjector.create | bool | `false` | Create a role granting `pods/exec` create and `pods` get/watch/patch. Name suffix `-vault`. Security: `pods/exec` allows executing commands in every pod within the role's scope. |
 | role.vaultInjector.name | string | `"argo-workflows-execution"` | Base name of the vault role (fallback for the state role name). Defaults to the chart fullname when empty. |
