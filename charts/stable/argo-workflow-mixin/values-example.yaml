@@ -18,7 +18,7 @@ role:
     name: argo-workflows-execution
   executor:
     create: true
-    
+
 roleBinding:
   tfState:
     create: true
@@ -44,7 +44,7 @@ configurationWorkflows:
         echo "hallo"
         echo Whats Up
     terraform:
-      action: apply      
+      action: apply
     extraAnnotations:
       # Load a Secret for Terraform State file access
       vault.hashicorp.com/agent-inject-secret-pdnsaccess: secrets-tf/services/dns/users/root
@@ -59,14 +59,18 @@ configurationWorkflows:
     #  repo: https://github.com/nolte/argo-charts.git
     #  path: ./src/applications/powerdns/configuration/baseline
     #  revision: master
-    extraEnvFrom: 
+    extraEnvFrom:
       - secretRef:
           name: harbor-admin
       - secretRef:
-          name: harbor-admin          
+          name: harbor-admin
   post-sync:
     type: terragrunt
     workflow: true
+    # Periodic reconcile: picks up code changes from git and reverts drift.
+    schedules:
+      - "17 * * * *"
+    timezone: Europe/Berlin
     script:
       image: alpine/terragrunt:latest
     terraform:
