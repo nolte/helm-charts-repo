@@ -3,6 +3,16 @@ entries:
   argo-workflow-mixin:
   - apiVersion: v2
     appVersion: 1.16.0
+    created: "2026-12-18T10:05:50.781935069Z"
+    description: Generate Argo Workflow Additional Manifest
+    digest: a26053384e0fadc87e8ffdd1af505e8ad82727245c2bbe9f5231c9c511e390c7
+    name: argo-workflow-mixin
+    type: application
+    urls:
+    - https://github.com/nolte/helm-charts-repo/releases/download/argo-workflow-mixin-0.9.1/argo-workflow-mixin-0.9.1.tgz
+    version: 0.9.1
+  - apiVersion: v2
+    appVersion: 1.16.0
     created: "2026-12-18T09:52:12.606841902Z"
     description: Generate Argo Workflow Additional Manifest
     digest: 4f223438ba6b707b3de17f77a7b315610123f7e5e4abf311987a2c5cb7f4db3d
@@ -2152,6 +2162,31 @@ entries:
     - https://github.com/nolte/helm-charts-repo/releases/download/forecastle-0.2.2/forecastle-0.2.2.tgz
     version: 0.2.2
   fritz-exporter:
+  - apiVersion: v2
+    appVersion: v2.0.0
+    created: "2026-12-18T10:05:51.032138259Z"
+    dependencies:
+    - name: common
+      repository: https://library-charts.k8s-at-home.com
+      version: 4.5.2
+    - alias: externalsecrets
+      condition: externalsecrets.enabled
+      name: external-secrets-manifests
+      repository: https://nolte.github.io/helm-charts-repo/
+      version: 1.1.0
+    description: FritzBox Exporter
+    digest: cada1b53518029c72d50b66a158a51d4222c8da8cb073db0131939cd34149906
+    home: https://github.com/k8s-at-home/charts/tree/master/charts/incubator/fritzbox-exporter
+    keywords:
+    - fritz-exporter
+    - fritzbox
+    kubeVersion: '>=1.16.0-0'
+    name: fritz-exporter
+    sources:
+    - https://github.com/pdreker/fritz_exporter
+    urls:
+    - https://github.com/nolte/helm-charts-repo/releases/download/fritz-exporter-1.1.3/fritz-exporter-1.1.3.tgz
+    version: 1.1.3
   - apiVersion: v2
     appVersion: v2.0.0
     created: "2025-06-06T16:08:15.814692325Z"
@@ -5354,4 +5389,4 @@ entries:
     urls:
     - https://github.com/nolte/helm-charts-repo/releases/download/vault-0.2.2/vault-0.2.2.tgz
     version: 0.2.2
-generated: "2026-12-18T09:52:12.607269333Z"
+generated: "2026-12-18T10:05:51.03276465Z"
