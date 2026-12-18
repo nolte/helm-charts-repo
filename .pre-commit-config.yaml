@@ -4,7 +4,17 @@ repos:
     rev: v6.0.0
     hooks:
       - id: end-of-file-fixer
-        exclude: "charts/stable/*.*/README.md"
+        exclude: "^charts/.*/README\\.md$"
 
       - id: trailing-whitespace
         args: ['--markdown-linebreak-ext=md']
+
+      - id: check-merge-conflict
+
+      - id: mixed-line-ending
+        args: ['--fix=lf']
+
+      - id: check-yaml
+        # Helm templates are Go templates, not plain YAML.
+        exclude: "^charts/.*/templates/"
+        args: ['--allow-multiple-documents']

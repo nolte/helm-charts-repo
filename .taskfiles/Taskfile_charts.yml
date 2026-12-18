@@ -7,7 +7,12 @@ env:
 tasks:
 
   docs:
-    desc: Documentate all Chars
+    desc: Regenerate the README of every chart in CHART_TYPE
     cmds:
     - for i in $(ls -d {{.GIT_ROOT}}/charts/{{.CHART_TYPE}}/*); do export CHART=$(basename ${i%%/}) &&  task chart:docs ; done
     silent: true
+
+  ct-lint:
+    desc: Run `ct lint` against all charts
+    cmds:
+    - docker run --rm --user $(id -u):$(id -g) -e "HELM_CONFIG_HOME=/tmp/helm" -e "HELM_CACHE_HOME=/tmp/helm" -v {{.GIT_ROOT}}:/ci -w /ci quay.io/helmpack/chart-testing:latest ct lint --all --config /ci/.github/ct-lint.yaml

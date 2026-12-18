@@ -1,0 +1,3 @@
+---
+# Consumed by the release-drafter GitHub Action.
+_extends: gh-plumbing:.github/commons-release-drafter.yml

@@ -1,0 +1,13 @@
+---
+# These settings are synced to GitHub by https://probot.github.io/apps/settings/.
+_extends: gh-plumbing:.github/commons-settings.yml
+
+repository:
+  name: helm-charts-repo
+  description: Mono repository of Helm charts for private home-lab Kubernetes clusters, published as a Helm repository via GitHub Pages.
+  homepage: https://nolte.github.io/helm-charts-repo/
+  topics: helm, helm-charts, kubernetes, homelab
+  # Override of the commons default (`develop`): this repository releases
+  # charts with chart-releaser on every push to `main` and doesn't follow the
+  # develop/master branching model.
+  default_branch: main
