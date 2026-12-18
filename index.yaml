@@ -3,6 +3,16 @@ entries:
   argo-workflow-mixin:
   - apiVersion: v2
     appVersion: 1.16.0
+    created: "2026-12-18T09:52:12.606841902Z"
+    description: Generate Argo Workflow Additional Manifest
+    digest: 4f223438ba6b707b3de17f77a7b315610123f7e5e4abf311987a2c5cb7f4db3d
+    name: argo-workflow-mixin
+    type: application
+    urls:
+    - https://github.com/nolte/helm-charts-repo/releases/download/argo-workflow-mixin-0.9.0/argo-workflow-mixin-0.9.0.tgz
+    version: 0.9.0
+  - apiVersion: v2
+    appVersion: 1.16.0
     created: "2025-06-06T16:04:02.873418865Z"
     description: Generate Argo Workflow Additional Manifest
     digest: 032a9b695bbdf3855ef11a60cc453fedfca47b01424ff3ef4877a605a2e8a598
@@ -5344,4 +5354,4 @@ entries:
     urls:
     - https://github.com/nolte/helm-charts-repo/releases/download/vault-0.2.2/vault-0.2.2.tgz
     version: 0.2.2
-generated: "2025-06-06T16:08:15.81534166Z"
+generated: "2026-12-18T09:52:12.607269333Z"
