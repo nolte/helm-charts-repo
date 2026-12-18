@@ -8,4 +8,4 @@ permissions:
 
 jobs:
   dependency-review:
-    uses: nolte/gh-plumbing/.github/workflows/reusable-dependency-review.yaml@v2.4.0
+    uses: nolte/gh-plumbing/.github/workflows/reusable-dependency-review.yaml@a4655795b1c9927947db97467d30d9e7c5868384 # v2.4.0
