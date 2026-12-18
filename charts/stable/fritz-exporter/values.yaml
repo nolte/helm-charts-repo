@@ -1,29 +1,79 @@
 #
 # IMPORTANT NOTE
 #
-# This chart inherits from our common library chart. You can check the default values/options here:
+# This chart inherits from the k8s-at-home common library chart (v4.5.2). Only the keys used by
+# this chart are listed here; all other options are documented in the library's values.yaml:
 # https://github.com/k8s-at-home/library-charts/tree/main/charts/stable/common/values.yaml
 #
 
+global:
+  # -- Additional labels added to all resources rendered by the common library and the ServiceMonitor.
+  # Helm templates can be used.
+  labels: {}
+  # -- Additional annotations added to all resources rendered by the common library. Helm templates can be used.
+  annotations: {}
+
 image:
-  # -- image repository
+  # -- Container image repository of the fritz_exporter.
   repository: pdreker/fritz_exporter
-  # -- image tag
+  # -- Container image tag. Kept in sync with the chart `appVersion`.
   tag: 2.6.2
-  # -- image pull policy
+  # -- Image pull policy (`Always`, `IfNotPresent` or `Never`).
   pullPolicy: IfNotPresent
 
 controller:
+  # -- Update strategy of the Deployment (`RollingUpdate` or `Recreate`).
   strategy: RollingUpdate
 
 
-# -- environment variables. See [application docs](https://docs.miguelndecarvalho.pt/projects/speedtest-exporter/) for more details.
+# -- Environment variables passed to the exporter container, as a map of name to value.
+# The exporter is configured via `FRITZ_*` variables (e.g. `FRITZ_HOSTNAME`, `FRITZ_USERNAME`, `FRITZ_PASSWORD`),
+# see the [fritz_exporter docs](https://github.com/pdreker/fritz_exporter). Keep credentials in a Secret: with
+# `externalsecrets.enabled` the created Secrets are mounted automatically, otherwise reference your own via `envFrom`.
 # @default -- See below
 env:
-  # -- Set the container timezone
+  # -- Container timezone.
   TZ: UTC
 
-# -- Configures service settings for the chart.
+# -- Additional `envFrom` sources for the exporter container, e.g. a self-managed Secret holding `FRITZ_HOSTNAME`,
+# `FRITZ_USERNAME` and `FRITZ_PASSWORD`. With `externalsecrets.enabled` every Secret in `externalsecrets.secrets`
+# is appended automatically (unless already listed here).
+envFrom: []
+# - secretRef:
+#     name: fritz-creds
+
+# -- Mount the ServiceAccount token into the pod. The exporter does not talk to the Kubernetes API.
+automountServiceAccountToken: false
+
+# -- Pod security context. The image declares no USER (runs as root), so a non-root UID/GID is set explicitly.
+# @default -- See values.yaml
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65534
+  runAsGroup: 65534
+  seccompProfile:
+    type: RuntimeDefault
+
+# -- Security context of the exporter container. The exporter needs no writable root filesystem and no capabilities.
+# @default -- See values.yaml
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+# -- Resource requests and limits of the exporter container.
+# @default -- See values.yaml
+resources:
+  requests:
+    cpu: 10m
+    memory: 64Mi
+  limits:
+    memory: 128Mi
+
+# -- Service exposing the exporter. Only the `metrics` port (TCP 9787, the exporter's default listen port) is enabled;
+# the library's default `http` port is disabled.
 # @default -- See values.yaml
 service:
   main:
@@ -36,19 +86,27 @@ service:
         port: 9787
 
 metrics:
-  # -- Enable and configure a Prometheus serviceMonitor for the chart under this key.
-  # @default -- See values.yaml
+  # -- Render a Prometheus Operator `ServiceMonitor` scraping `/metrics` on the `metrics` port.
+  # Requires the `monitoring.coreos.com/v1` CRDs in the cluster.
   enabled: false
   serviceMonitor:
+    # -- Additional labels for the ServiceMonitor, e.g. to match the `serviceMonitorSelector` of your Prometheus.
     labels: {}
-
-
-# envFrom:
-#   - secretRef:
-#       name: fritz-creds
+    # -- Scrape interval, e.g. `60s`. Empty uses the Prometheus default.
+    interval: ""
+    # -- Scrape timeout, e.g. `30s`. Must not exceed `interval`. Empty uses the Prometheus default.
+    scrapeTimeout: ""
 
 externalsecrets:
+  # -- Deploy the bundled `external-secrets-manifests` subchart, which renders one `ExternalSecret` per entry in
+  # `externalsecrets.secrets` and mounts each created Secret into the container via `envFrom`.
+  # Requires the External Secrets Operator and a `SecretStore` named `vault-backend`.
   enabled: false
+  # -- ExternalSecrets to create, keyed by the target Secret name. Each `data` entry maps a remote `key`/`property`
+  # (Vault KV path) to a Secret key `name`. The default creates the Secret `fritz-creds` with
+  # `FRITZ_HOSTNAME`, `FRITZ_USERNAME` and `FRITZ_PASSWORD`. The default Vault paths (`secrets-tf/...`) are specific
+  # to the maintainer's home-lab Vault layout and kept for compatibility; override them for any other setup.
+  # @default -- See values.yaml
   secrets:
     fritz-creds:
       data:

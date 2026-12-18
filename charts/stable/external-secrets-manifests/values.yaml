@@ -2,19 +2,45 @@
 # This is a YAML-formatted file.
 # Declare variables to be passed into your templates.
 
+# -- Override the chart name used in the `app.kubernetes.io/name` label.
 nameOverride: ""
-fullnameOverride: ""
 
+# -- Settings for the Vault-backed `SecretStore` that all ExternalSecrets reference.
+# @default -- see keys below
 secretstore:
+  # -- Name of the `SecretStore`. Used for the rendered store and as `secretStoreRef.name` of every `ExternalSecret`.
+  name: vault-backend
+  # -- Render the `SecretStore` `secretstore.name`. Set to `false` if a store with that name already exists in the namespace.
   create: false
+  # -- Mount path of the Vault KV secrets engine (`spec.provider.vault.path`).
   path: secrets-tf
+  # -- Version of the Vault KV secrets engine mounted at `secretstore.path` (`v1` or `v2`).
+  kvVersion: v2
+  # -- URL of the Vault server, reachable from the External Secrets Operator.
   server: "http://vault.vault.svc:8200"
+  # -- Vault Kubernetes auth role the ServiceAccount token is exchanged for.
   role: external-secrets
+  # -- Mount path of the Vault Kubernetes auth method.
   mountPath: kubernetes
+  # -- ServiceAccount whose token is used to authenticate against Vault.
+  # @default -- see keys below
   serviceAccount:
+    # -- Render the ServiceAccount. Only takes effect when `secretstore.create` is `true`.
     create: false
+    # -- Name of the ServiceAccount referenced by the `SecretStore` (created or pre-existing).
     name: external-secrets
 
+# -- Default `spec.refreshInterval` of every `ExternalSecret` (Go duration, for example `1h` or `15m`;
+# `0s` fetches the secret only once). Can be overridden per entry with `secrets.<name>.refreshInterval`.
+refreshInterval: 1h
+
+# -- Map of ExternalSecrets to render. The map key is used (through `tpl`) as name of both the
+# `ExternalSecret` and the resulting Kubernetes `Secret`. Each entry supports `additionalLabels`
+# (map, added to the generated Secret), `refreshInterval` (overrides the global `refreshInterval`)
+# and `data`, a list of items with `name` (key in the Kubernetes Secret), `key` (Vault secret path)
+# and `property` (field inside the Vault secret). All of `name`, `key` and `property` are rendered
+# with `tpl`. See `values-example.yaml` for a complete example.
+# @default -- `{}` (no ExternalSecrets)
 secrets: {}
 #  test-secret-one:
 #    data:

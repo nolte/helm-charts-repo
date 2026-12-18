@@ -1,3 +1,63 @@
 {{- define "custom.usageSection" -}}
+## Usage
 
+The chart builds on the [k8s-at-home common library](https://github.com/k8s-at-home/library-charts/tree/main/charts/stable/common) (v4.5.2).
+Keys not listed in the values table below follow that library's schema.
+
+### Rendered resources
+
+| Resource | Rendered when |
+|----------|---------------|
+| `Deployment` running [fritz_exporter](https://github.com/pdreker/fritz_exporter) | always |
+| `Service` with port `metrics` (TCP 9787) | always |
+| `ServiceMonitor` (`monitoring.coreos.com/v1`) scraping `/metrics` | `metrics.enabled: true` |
+| `ExternalSecret` (`external-secrets.io/v1beta1`) per entry in `externalsecrets.secrets` | `externalsecrets.enabled: true` |
+
+### Security defaults
+
+The pod runs as UID/GID `65534` (the image itself declares no user and would run as root), with a
+read-only root filesystem, all capabilities dropped, the `RuntimeDefault` seccomp profile, no mounted
+ServiceAccount token and modest resource requests/limits. Override `podSecurityContext`,
+`securityContext`, `resources` or `automountServiceAccountToken` if your environment needs otherwise.
+
+### Prerequisites
+
+- A FRITZ!Box reachable from the cluster with TR-064 enabled and a user allowed to read its status.
+- For `metrics.enabled`: the Prometheus Operator CRDs.
+- For `externalsecrets.enabled`: the External Secrets Operator and a `SecretStore` named `vault-backend`
+  in the release namespace that can read the configured Vault paths.
+
+### FRITZ!Box credentials
+
+The exporter reads `FRITZ_HOSTNAME`, `FRITZ_USERNAME` and `FRITZ_PASSWORD` from its environment.
+With `externalsecrets.enabled: true` the chart creates the Secret `fritz-creds` from Vault and mounts
+every Secret listed in `externalsecrets.secrets` into the container via `envFrom` (entries already present
+in `envFrom` are not added twice). Without `externalsecrets`, reference a self-managed Secret through `envFrom`.
+
+The default Vault paths (`secrets-tf/data/services/router-fritz-box/...`) match the maintainer's home-lab
+Vault layout; override `externalsecrets.secrets` for any other setup.
+
+```yaml
+externalsecrets:
+  enabled: true
+  secrets:
+    fritz-creds:
+      data:
+        - key: secrets-tf/data/services/router-fritz-box/users/admin
+          name: FRITZ_HOSTNAME
+          property: endpoint
+        - key: secrets-tf/data/services/router-fritz-box/users/admin
+          name: FRITZ_USERNAME
+          property: username
+        - key: secrets-tf/data/services/router-fritz-box/users/admin
+          name: FRITZ_PASSWORD
+          property: password
+
+metrics:
+  enabled: true
+  serviceMonitor:
+    labels:
+      release: prometheus
+    interval: 60s
+```
 {{- end -}}

@@ -1,1 +1,15 @@
-1. Get the application URL by running these commands:
+cert-manager Certificate "{{ include "cert-wildcard.fullname" . }}" requests "*.{{ tpl .Values.dnsName . }}"
+from the {{ .Values.issuerKind }} "{{ tpl .Values.issuerName . }}".
+The TLS key pair is stored in the secret "{{ .Release.Namespace }}/{{ .Values.secretName }}".
+
+Check the issuance status with:
+
+  kubectl -n {{ .Release.Namespace }} get certificate {{ include "cert-wildcard.fullname" . }}
+{{- if .Values.tlsDelegation.create }}
+
+Contour TLSCertificateDelegation is enabled for the namespaces {{ .Values.tlsDelegation.targetNamespaces | toJson }}.
+Reference the secret from an HTTPProxy as "{{ .Release.Namespace }}/{{ .Values.secretName }}".
+{{- else }}
+
+Contour TLSCertificateDelegation is disabled (tlsDelegation.create=false).
+{{- end }}

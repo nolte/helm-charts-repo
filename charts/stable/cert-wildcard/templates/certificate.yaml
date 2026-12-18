@@ -6,12 +6,12 @@ metadata:
     {{- include "cert-wildcard.labels" . | nindent 4 }}
 spec:
   dnsNames:
-  - "*.{{ tpl .Values.dnsName . }}"
+  - "*.{{ tpl (required "dnsName is required: set the DNS zone for the wildcard certificate" .Values.dnsName) . }}"
   issuerRef:
-    name:  {{ tpl .Values.issuerName . }}
-    kind: ClusterIssuer
-  secretName: wildcard-duckdns-org-tls
-  {{- with .Values.certificateTemplate}}
+    name: {{ tpl .Values.issuerName . }}
+    kind: {{ .Values.issuerKind }}
+  secretName: {{ .Values.secretName }}
+  {{- with .Values.certificateTemplate }}
   secretTemplate:
-    {{- . | toYaml | nindent 4}}
+    {{- . | toYaml | nindent 4 }}
   {{- end }}

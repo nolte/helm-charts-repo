@@ -1,0 +1,2 @@
+# Values used by chart-testing (ct lint); `dnsName` is required.
+dnsName: example.com

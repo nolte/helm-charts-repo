@@ -1,50 +1,100 @@
+# -- Override the full resource name prefix (default: `<release>-<chart>`).
 fullnameOverride: ''
+# -- Override the chart name used in resource names and the `app.kubernetes.io/name` label.
 nameOverride: ''
 
+# -- ConfigMap `tf-static-endpoints` with service endpoints exported as environment variables into every workflow
+# (`envFrom`). All endpoint values are rendered with `tpl`. The workflows always reference this ConfigMap, but as
+# `optional`: when it is neither created here nor provided otherwise, the variables are simply not set.
+# @default -- see keys below
 cmTfStaticEndpoints:
+  # -- Create the `tf-static-endpoints` ConfigMap.
   create: false
+  # -- S3 endpoint for the Terraform state backend; exported as `AWS_S3_ENDPOINT` and `AWS_ENDPOINT_URL_S3`.
   s3: http://minio.minio.svc
+  # -- Vault address; exported as `VAULT_ADDR`.
   vaultEndpoint: http://vault.vault.svc:8200
+  # -- Keycloak base URL; exported as `KEYCLOAK_URL`.
   keycloak: http://keycloak.keycloak.svc
 
 global:
   argocd:
+    # -- Default value of the `argocd.argoproj.io/hook` annotation on the generated hook `Workflow`
+    # (e.g. `PreSync`, `Sync`, `PostSync`). Rendered with `tpl`.
     hook: PostSync
   workflow:
     terragrunt:
-      # -- Default terragrunt Container version
+      # -- Default terragrunt container image for all workflows; overridden per workflow by `script.image`.
       image: alpine/terragrunt:1.15.3
 
 role:
   tfState:
+    # -- Create a role granting full access (list/get/watch/create/update/patch/delete) to `secrets` and
+    # `coordination.k8s.io/leases` (Terraform `kubernetes` state backend). Name suffix `-state`.
+    # Security: as `ClusterRole` bound via `ClusterRoleBinding` this grants read/write access to every Secret in
+    # the cluster; prefer `role.type: Role` or a namespaced `RoleBinding`.
     create: false
+    # -- Base name of the state role (and its binding). Falls back to `role.vaultInjector.name`, then to the chart
+    # fullname, when empty.
     name: argo-workflows-execution
+  # -- Kind of the roles to create: `ClusterRole` or `Role` (namespaced). A `ClusterRole` only grants
+  # cluster-wide permissions when bound by a `ClusterRoleBinding` (`roleBinding.type: ClusterRole`).
   type: ClusterRole
   vaultInjector:
+    # -- Create a role granting `pods/exec` create and `pods` get/watch/patch. Name suffix `-vault`.
+    # Security: `pods/exec` allows executing commands in every pod within the role's scope.
     create: false
+    # -- Base name of the vault role (fallback for the state role name). Defaults to the chart fullname when empty.
     name: argo-workflows-execution
   executor:
+    # -- Create a role allowing the Argo executor to create/patch `workflowtaskresults`. Name suffix `-executor`.
     create: false
+    # -- Base name of the executor role. Defaults to the chart fullname when empty.
     name: argo-workflows-execution
 
 roleBinding:
   tfState:
+    # -- Bind the state role to the ServiceAccount.
     create: false
+  # -- Binding kind selector: `Role` renders a namespaced `RoleBinding`, `ClusterRole` renders a `ClusterRoleBinding`.
+  # The referenced role kind follows `role.type`. A `RoleBinding` to a `ClusterRole` grants its permissions only in
+  # the release namespace; a `ClusterRoleBinding` grants them in all namespaces. The subject is the ServiceAccount
+  # `serviceAccount.name` in the release namespace.
   type: Role
   vaultInjector:
+    # -- Bind the vault role to the ServiceAccount.
     create: false
   executor:
+    # -- Bind the executor role to the ServiceAccount.
     create: false
 
 serviceAccount:
+  # -- Annotations added to the ServiceAccount.
   annotations: {}
+  # -- Create a ServiceAccount used as subject of the role bindings.
   create: false
+  # -- Name of the ServiceAccount (created or existing). Falls back to the fullname (create) or `default`.
+  # The spelling `executer` is kept on purpose: Vault Kubernetes auth roles may be bound to this name.
   name: argo-workflows-executer
+  # -- Set `serviceAccountName` to this ServiceAccount on the generated `WorkflowTemplate`, hook `Workflow` and
+  # `CronWorkflow`, so the workflow pods run with the RBAC created by this chart. When `false`, the pods use the
+  # Argo Workflows default (`controller.workflowDefaults` or the namespace `default` ServiceAccount).
+  useInWorkflows: false
 
+# -- Map of configuration workflows; each key becomes the name of a `WorkflowTemplate`, an ArgoCD hook `Workflow`
+# and, if `schedules` is set, a `CronWorkflow`. Per entry:
+# `type` (`terragrunt` (default) runs `terragrunt run --all <action>`, any other value only runs `script.source`),
+# `terraform.action` (e.g. `plan`, `apply`; required for `type: terragrunt`),
+# `source.repo`/`source.path`/`source.revision` (git artifact checked out to `/src`; the script changes into
+# `source.path` when set; `revision` defaults to `main` when only `repo` is set),
+# `script.image` / `script.source` (custom image and extra bash lines), `extraSourceElements` (list of bash lines run before the main command),
+# `extraAnnotations` (pod annotations, e.g. additional Vault agent secrets), `extraEnv` (name/value/valueFrom, rendered with `tpl`),
+# `extraEnvFrom` (envFrom entries), `argocdHook` (per-workflow override of `global.argocd.hook`), `schedules` (list of cron expressions) and `timezone`.
+# See the commented example in `values.yaml` and `values-example.yaml`.
+# @default -- `{}` (nothing rendered)
 configurationWorkflows: {}
 #  post-install:
 #    type: terragrunt
-#    workflow: true
 #    # Optional: creates a CronWorkflow that re-runs the configuration periodically
 #    # (applies new code from git, reverts drift). Omit to run only as ArgoCD hook.
 #    schedules:

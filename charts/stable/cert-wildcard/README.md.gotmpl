@@ -1,3 +1,40 @@
 {{- define "custom.usageSection" -}}
+## Usage
 
+The chart renders:
+
+- a cert-manager `Certificate` for `*.<dnsName>`, signed by the issuer named in `issuerName`
+  (kind `issuerKind`, default `ClusterIssuer`). The TLS key pair is stored in the secret `secretName`
+  (default `wildcard-duckdns-org-tls`) in the release namespace.
+- a Contour `TLSCertificateDelegation` (only with `tlsDelegation.create=true`) that delegates this secret
+  to the namespaces in `tlsDelegation.targetNamespaces`, so `HTTPProxy` resources there can reference it
+  as `<release-namespace>/<secretName>`. The default `["*"]` delegates the wildcard certificate to every
+  namespace; restrict the list on shared clusters.
+
+`dnsName` has no default: rendering fails with an error until it is set.
+
+Prerequisites:
+
+- [cert-manager](https://cert-manager.io/) with an issuer able to solve DNS-01 challenges for the
+  wildcard domain (for example the DuckDNS webhook).
+- [Contour](https://projectcontour.io/) CRDs, only when `tlsDelegation.create=true`.
+
+Minimal values:
+
+```yaml
+dnsName: example.duckdns.org
+issuerName: letsencrypt-dns01
+tlsDelegation:
+  create: true
+```
+
+`certificateTemplate` is passed as `spec.secretTemplate` to the Certificate and sets annotations/labels
+on the generated secret.
+
+Bundled examples (combine them with `dnsName`):
+
+- `values-contour-tls-delegate.yaml` - enables the Contour `TLSCertificateDelegation`.
+- `values-reflector.yaml` - sets `certificateTemplate` with
+  [kubernetes-reflector](https://github.com/emberstack/kubernetes-reflector) annotations that mirror
+  the secret into all namespaces.
 {{- end -}}

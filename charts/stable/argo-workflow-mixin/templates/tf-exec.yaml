@@ -1,12 +1,29 @@
-
 {{- $dot := . -}}
+{{- $serviceAccountName := "" }}
+{{- if .Values.serviceAccount.useInWorkflows }}
+{{- $serviceAccountName = include "argo-workflows-execution.serviceAccountName" . }}
+{{- end }}
 {{- range $k, $v := .Values.configurationWorkflows }}
 {{- $type := (default "terragrunt" $v.type) }}
 {{- $hasParameters := false }}
 {{- if hasKey $v "source" }}
 {{- $hasParameters = true }}
 {{- end }}
-# {{ $type }}
+{{- $revision := "" }}
+{{- $path := "" }}
+{{- if $v.source }}
+{{- with $v.source.revision }}
+{{- $revision = tpl . $dot }}
+{{- end }}
+{{- if and $v.source.repo (not $revision) }}
+{{- /* the git artifact needs a revision; default to "main" when only the repo is set */}}
+{{- $revision = "main" }}
+{{- end }}
+{{- with $v.source.path }}
+{{- $path = tpl . $dot }}
+{{- end }}
+{{- end }}
+---
 apiVersion: argoproj.io/v1alpha1
 kind: WorkflowTemplate
 metadata:
@@ -15,23 +32,24 @@ metadata:
     {{- include "argo-workflows-execution.labels" $dot | nindent 4 }}
 spec:
   entrypoint: exec
+  {{- with $serviceAccountName }}
+  serviceAccountName: {{ . }}
+  {{- end }}
   {{- if $hasParameters }}
   arguments:
     parameters:
-    {{- if $v.source }}
-    {{- with $v.source.revision }}
+    {{- with $revision }}
     - name: revision
-      value: "{{ tpl . $dot }}" #master
-    {{- end }}{{- end }}
-    {{- if eq "terraform" $type }}
+      value: "{{ . }}"
+    {{- end }}
+    {{- if eq "terragrunt" $type }}
     - name: action
       value: {{ $v.terraform.action }}
     {{- end }}
-    {{- if $v.source }}
-    {{- with $v.source.path }}
+    {{- with $path }}
     - name: path
-      value: {{ tpl . $dot }}
-    {{- end }}{{- end }}{{- end }}
+      value: {{ . }}
+    {{- end }}{{- end }}
 
   templates:
   - name: exec
@@ -57,20 +75,18 @@ spec:
     {{- if $hasParameters }}
     inputs:
       parameters:
-      {{- if $v.source }}
-      {{- with $v.source.revision }}
+      {{- with $revision }}
       - name: revision
-        value: "{{ tpl . $dot | default "main" }}"
-      {{- end }}{{- end }}
+        value: "{{ . }}"
+      {{- end }}
       {{- if eq "terragrunt" $type }}
       - name: action
         value: {{ $v.terraform.action }}
       {{- end }}
-      {{- if $v.source }}
-      {{- with $v.source.path }}
+      {{- with $path }}
       - name: path
-        value: {{ tpl . $dot }}
-      {{- end }}{{- end }}
+        value: {{ . }}
+      {{- end }}
       {{- if $v.source }}
       {{- with $v.source.repo }}
       artifacts:
@@ -93,17 +109,19 @@ spec:
         set -o errexit
         set -o pipefail
         set -o nounset
+        {{- if and $hasParameters $path }}
         cd {{ "{{" }}inputs.parameters.path{{ "}}" }}
+        {{- end }}
         {{- range $index, $var := $v.extraSourceElements }}
         {{ tpl $var $dot}}
         {{- end }}
         export VAULT_TOKEN=$(cat /vault/secrets/token)
         {{- if eq "terragrunt" $type }}
-        terragrunt run-all init --terragrunt-non-interactive --terragrunt-no-color \
+        terragrunt run --all init --non-interactive --no-color \
           && terraform init \
-          && terragrunt run-all {{ "{{" }}inputs.parameters.action{{ "}}" }} \
-            --terragrunt-non-interactive \
-            --terragrunt-no-color
+          && terragrunt run --all {{ "{{" }}inputs.parameters.action{{ "}}" }} \
+            --non-interactive \
+            --no-color
         {{- end }}
         {{- if $v.script }}
         {{- with $v.script.source }}
@@ -125,6 +143,8 @@ spec:
       envFrom:
         - configMapRef:
             name: tf-static-endpoints
+            # optional: the ConfigMap only exists with cmTfStaticEndpoints.create=true or when provided otherwise
+            optional: true
         {{- range $index, $envFrom := $v.extraEnvFrom }}
         - {{ toYaml $envFrom | nindent 10 -}}
         {{- end }}
@@ -137,13 +157,13 @@ metadata:
     {{- include "argo-workflows-execution.labels" $dot | nindent 4 }}
   annotations:
     argocd.argoproj.io/sync-wave: "5"
-    {{- $argocdHook := $dot.Values.global.argocd.hook }}
-    {{- if $v.script }}{{ if $v.argocdHook }}
-    {{- $argocdHook = $v.argocdHook }}
-    {{- end }}{{- end }}
+    {{- $argocdHook := $v.argocdHook | default $dot.Values.global.argocd.hook }}
     argocd.argoproj.io/hook: {{ tpl $argocdHook $dot}}
 spec:
   entrypoint: exec
+  {{- with $serviceAccountName }}
+  serviceAccountName: {{ . }}
+  {{- end }}
   templates:
   - name: exec
     steps:
@@ -170,8 +190,10 @@ spec:
   successfulJobsHistoryLimit: 1
   failedJobsHistoryLimit: 3
   workflowSpec:
+    {{- with $serviceAccountName }}
+    serviceAccountName: {{ . }}
+    {{- end }}
     workflowTemplateRef:
       name: {{$k}}
 {{- end }}
----
-{{- end -}}
+{{- end }}

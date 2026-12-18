@@ -1,7 +1,20 @@
 apiVersion: v2
-description: Post Config Vault Deployment
+description: Deploys an Argo Workflows WorkflowTemplate and an Argo CD PostSync Workflow that apply the Terragrunt-based Vault baseline configuration, plus a ServiceAccount token Secret for the Vault Kubernetes auth method.
 name: vault
+home: https://github.com/nolte/helm-charts-repo/tree/main/charts/stable/vault
 sources:
+  - https://github.com/nolte/helm-charts-repo
   - https://github.com/hashicorp/vault-helm
+  - https://github.com/nolte/k8s-home-lab
+  - https://github.com/argoproj/argo-workflows
+keywords:
+  - vault
+  - argo-workflows
+  - argocd
+  - terragrunt
+  - post-install
+maintainers:
+  - name: nolte
+    url: https://github.com/nolte
 type: application
-version: 0.12.1
+version: 0.13.0

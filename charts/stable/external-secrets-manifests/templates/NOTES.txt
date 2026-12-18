@@ -1,0 +1,17 @@
+{{- $names := list }}
+{{- range $k, $v := .Values.secrets }}
+{{- $names = append $names (tpl $k $) }}
+{{- end }}
+{{- if .Values.secretstore.create }}
+Created SecretStore "{{ .Values.secretstore.name }}" (Vault {{ .Values.secretstore.server }}, path "{{ .Values.secretstore.path }}", KV {{ .Values.secretstore.kvVersion }}).
+{{- else }}
+Using the existing SecretStore "{{ .Values.secretstore.name }}" in namespace {{ .Release.Namespace }}.
+{{- end }}
+{{- if $names }}
+ExternalSecrets: {{ join ", " $names }}
+
+Check the sync status with:
+  kubectl get externalsecrets.external-secrets.io -n {{ .Release.Namespace }}
+{{- else }}
+No ExternalSecrets configured (`secrets` is empty).
+{{- end }}

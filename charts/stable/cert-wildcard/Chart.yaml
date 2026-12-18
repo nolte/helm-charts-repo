@@ -1,6 +1,21 @@
 apiVersion: v2
 appVersion: 1.16.0
-description: A Helm chart for Kubernetes
+description: Deploys a cert-manager wildcard Certificate for a configurable DNS zone, optionally with a Contour TLSCertificateDelegation that shares the resulting secret with other namespaces (all by default).
 name: cert-wildcard
 type: application
-version: 0.3.2
+version: 0.4.0
+home: https://github.com/nolte/helm-charts-repo/tree/main/charts/stable/cert-wildcard
+sources:
+  - https://github.com/nolte/helm-charts-repo
+  - https://github.com/cert-manager/cert-manager
+  - https://github.com/projectcontour/contour
+  - https://github.com/emberstack/kubernetes-reflector
+keywords:
+  - cert-manager
+  - certificate
+  - wildcard
+  - tls
+  - contour
+maintainers:
+  - name: nolte
+    url: https://github.com/nolte

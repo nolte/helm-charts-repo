@@ -1,1 +1,18 @@
+{{- /* Mount the Secrets created by the externalsecrets subchart into the exporter container. */ -}}
+{{- if .Values.externalsecrets.enabled }}
+  {{- $envFrom := .Values.envFrom | default list }}
+  {{- $existing := list }}
+  {{- range $envFrom }}
+    {{- with .secretRef }}
+      {{- $existing = append $existing .name }}
+    {{- end }}
+  {{- end }}
+  {{- range $name, $_ := .Values.externalsecrets.secrets }}
+    {{- $secretName := tpl $name $ }}
+    {{- if not (has $secretName $existing) }}
+      {{- $envFrom = append $envFrom (dict "secretRef" (dict "name" $secretName)) }}
+    {{- end }}
+  {{- end }}
+  {{- $_ := set .Values "envFrom" $envFrom }}
+{{- end }}
 {{ include "common.all" . }}

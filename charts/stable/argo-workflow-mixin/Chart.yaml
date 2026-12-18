@@ -1,6 +1,21 @@
 apiVersion: v2
 appVersion: 1.16.0
-description: Generate Argo Workflow Additional Manifest
+description: Argo Workflows WorkflowTemplates, hook Workflows and optional CronWorkflows that run Terragrunt or bash configuration jobs with Vault-injected credentials, plus the supporting ServiceAccount, RBAC and endpoint ConfigMap.
 name: argo-workflow-mixin
 type: application
-version: 0.9.1
+version: 0.10.0
+home: https://github.com/nolte/helm-charts-repo/tree/main/charts/stable/argo-workflow-mixin
+sources:
+  - https://github.com/nolte/helm-charts-repo
+  - https://github.com/argoproj/argo-workflows
+  - https://github.com/gruntwork-io/terragrunt
+keywords:
+  - argo-workflows
+  - argocd
+  - terragrunt
+  - terraform
+  - vault
+  - gitops
+maintainers:
+  - name: nolte
+    url: https://github.com/nolte

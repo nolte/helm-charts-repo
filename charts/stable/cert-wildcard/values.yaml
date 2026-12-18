@@ -1,8 +1,29 @@
+# -- Override the full name of the rendered resources (Certificate and TLSCertificateDelegation).
 fullnameOverride: ''
+# -- Override the chart name part of the resource names.
 nameOverride: ''
 
-dnsName: dev44-just-homestyle.duckdns.org
+# -- (string) **Required.** DNS zone the wildcard certificate is issued for; the chart requests `*.<dnsName>`.
+# Rendering fails if it is empty. Rendered through `tpl`, so template expressions are allowed.
+dnsName: ''
+# -- Name of the cert-manager issuer that signs the certificate. Rendered through `tpl`.
 issuerName: cert-manager-webhook-duckdns-production
+# -- Kind of the cert-manager issuer referenced by `issuerName` (`ClusterIssuer` or `Issuer`).
+# An `Issuer` must live in the release namespace.
+issuerKind: ClusterIssuer
+# -- Name of the secret the issued TLS key pair is written to, in the release namespace.
+# HTTPProxies in other namespaces reference it as `<release-namespace>/<secretName>`.
+secretName: wildcard-duckdns-org-tls
+# -- Passed verbatim as `spec.secretTemplate` of the Certificate; sets `annotations` and `labels`
+# on the generated secret (for example kubernetes-reflector annotations, see `values-reflector.yaml`).
+# Omitted from the Certificate when empty.
+certificateTemplate: {}
 
 tlsDelegation:
+  # -- Render a Contour `TLSCertificateDelegation` that allows HTTPProxies in `tlsDelegation.targetNamespaces` to reference the wildcard secret.
   create: false
+  # -- Namespaces allowed to reference the secret. The default `["*"]` delegates the wildcard
+  # certificate to **every** namespace, so any tenant able to create an HTTPProxy can serve
+  # traffic with it; list explicit namespaces to restrict this.
+  targetNamespaces:
+    - "*"
