@@ -1,0 +1,67 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: ["github>nolte/gh-plumbing//renovate-configs/common#v2.4.0"],
+
+  // Grouping strategy: no two open Renovate PRs touch the same file.
+  // Every chart update bumps `version:` in its Chart.yaml (bumpVersion), so the
+  // unit of grouping is the chart directory, not the update type. Tooling
+  // (workflows, pre-commit) gets one shared PR. Together with rebaseWhen
+  // "conflicted" this keeps rebases to a minimum.
+  rebaseWhen: "conflicted",
+  semanticCommits: "enabled",
+
+  // One monthly window for all updates. Vulnerability alerts ignore the
+  // schedule and grouping (gh-plumbing preset), so security fixes still land
+  // immediately.
+  timezone: "Europe/Berlin",
+  schedule: ["before 6am on the first day of the month"],
+
+  // Only the managers this repository actually uses. Keeps the unused Ruby
+  // Gemfile (bundler) from producing PRs.
+  enabledManagers: ["helmv3", "helm-values", "github-actions", "pre-commit"],
+
+  packageRules: [
+    {
+      description: "Chart dependencies and images, non-major: one PR per chart, chart patch bump.",
+      matchManagers: ["helmv3", "helm-values"],
+      matchUpdateTypes: ["minor", "patch", "digest", "pinDigest"],
+      groupName: "chart dependencies",
+      groupSlug: "deps",
+      additionalBranchPrefix: "{{parentDir}}-",
+      commitMessagePrefix: "chore({{parentDir}}):",
+      commitMessageTopic: "dependencies",
+      bumpVersion: "patch",
+    },
+    {
+      description: "Chart dependencies and images, major: one PR per chart for review, chart major bump.",
+      matchManagers: ["helmv3", "helm-values"],
+      matchUpdateTypes: ["major"],
+      groupName: "chart major dependencies",
+      groupSlug: "deps",
+      additionalBranchPrefix: "{{parentDir}}-",
+      commitMessagePrefix: "chore({{parentDir}})!:",
+      commitMessageTopic: "major dependencies",
+      bumpVersion: "major",
+    },
+    {
+      description: "Tooling (GitHub Actions incl. digest pins, pre-commit hooks): one shared PR. nolte/gh-plumbing stays its own PR per the preset.",
+      matchManagers: ["github-actions", "pre-commit"],
+      matchPackageNames: ["!nolte/gh-plumbing"],
+      // Majors go into the same branch instead of a separate major-tooling
+      // branch editing the same `uses:` lines.
+      separateMajorMinor: false,
+      groupName: "tooling",
+      groupSlug: "tooling",
+      semanticCommitScope: "tooling",
+    },
+    {
+      description: "Pull the preset's digest pins for tooling into the same branch (an update-type rule is needed to override the preset's digests group).",
+      matchManagers: ["github-actions", "pre-commit"],
+      matchPackageNames: ["!nolte/gh-plumbing"],
+      matchUpdateTypes: ["digest", "pinDigest"],
+      groupName: "tooling",
+      groupSlug: "tooling",
+      semanticCommitScope: "tooling",
+    },
+  ],
+}
