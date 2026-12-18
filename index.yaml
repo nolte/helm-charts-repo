@@ -3,6 +3,33 @@ entries:
   argo-workflow-mixin:
   - apiVersion: v2
     appVersion: 1.16.0
+    created: "2026-12-18T12:41:54.514345211Z"
+    description: Argo Workflows WorkflowTemplates, hook Workflows and optional CronWorkflows
+      that run Terragrunt or bash configuration jobs with Vault-injected credentials,
+      plus the supporting ServiceAccount, RBAC and endpoint ConfigMap.
+    digest: f8bb45199a075a7f9e547a6eaf6e97c1210cfb5400c5e9956a0def98e4c9b7d1
+    home: https://github.com/nolte/helm-charts-repo/tree/main/charts/stable/argo-workflow-mixin
+    keywords:
+    - argo-workflows
+    - argocd
+    - terragrunt
+    - terraform
+    - vault
+    - gitops
+    maintainers:
+    - name: nolte
+      url: https://github.com/nolte
+    name: argo-workflow-mixin
+    sources:
+    - https://github.com/nolte/helm-charts-repo
+    - https://github.com/argoproj/argo-workflows
+    - https://github.com/gruntwork-io/terragrunt
+    type: application
+    urls:
+    - https://github.com/nolte/helm-charts-repo/releases/download/argo-workflow-mixin-0.10.0/argo-workflow-mixin-0.10.0.tgz
+    version: 0.10.0
+  - apiVersion: v2
+    appVersion: 1.16.0
     created: "2026-12-18T10:05:50.781935069Z"
     description: Generate Argo Workflow Additional Manifest
     digest: a26053384e0fadc87e8ffdd1af505e8ad82727245c2bbe9f5231c9c511e390c7
@@ -1038,6 +1065,33 @@ entries:
   cert-wildcard:
   - apiVersion: v2
     appVersion: 1.16.0
+    created: "2026-12-18T12:41:54.707926366Z"
+    description: Deploys a cert-manager wildcard Certificate for a configurable DNS
+      zone, optionally with a Contour TLSCertificateDelegation that shares the resulting
+      secret with other namespaces (all by default).
+    digest: 66d88e8dbed506779a6098448f9dd3f804f7f546188d16e01dba37eccb933ee3
+    home: https://github.com/nolte/helm-charts-repo/tree/main/charts/stable/cert-wildcard
+    keywords:
+    - cert-manager
+    - certificate
+    - wildcard
+    - tls
+    - contour
+    maintainers:
+    - name: nolte
+      url: https://github.com/nolte
+    name: cert-wildcard
+    sources:
+    - https://github.com/nolte/helm-charts-repo
+    - https://github.com/cert-manager/cert-manager
+    - https://github.com/projectcontour/contour
+    - https://github.com/emberstack/kubernetes-reflector
+    type: application
+    urls:
+    - https://github.com/nolte/helm-charts-repo/releases/download/cert-wildcard-0.4.0/cert-wildcard-0.4.0.tgz
+    version: 0.4.0
+  - apiVersion: v2
+    appVersion: 1.16.0
     created: "2022-04-16T12:28:09.420593357Z"
     description: A Helm chart for Kubernetes
     digest: faf11ebdc021aaecf839cd6e74205b38691bc11a1949542e6ea8604003f37d39
@@ -1800,6 +1854,43 @@ entries:
     - https://github.com/nolte/helm-charts-repo/releases/download/external-dns-0.0.1/external-dns-0.0.1.tgz
     version: 0.0.1
   external-secrets-manifests:
+  - annotations:
+      artifacthub.io/changes: |
+        - kind: changed
+          description: "BREAKING: render ExternalSecret and SecretStore with API external-secrets.io/v1; requires External Secrets Operator >= 0.16.0"
+        - kind: added
+          description: "New values secretstore.name, secretstore.kvVersion, refreshInterval and per-secret refreshInterval"
+        - kind: fixed
+          description: "additionalLabels with more than one label rendered invalid YAML; blank lines in ExternalSecret data"
+        - kind: removed
+          description: "Unused value fullnameOverride and the unused fullname helper"
+    apiVersion: v2
+    appVersion: 1.16.0
+    created: "2026-12-18T12:41:54.881236929Z"
+    description: Deploys an External Secrets Operator SecretStore for HashiCorp Vault
+      (Kubernetes auth) and one ExternalSecret per configured entry, so Git-managed
+      manifests stay free of plain-text secrets.
+    digest: 07e35a6f1fb95f8f7361b3eeb50e4280b81367658df9a2158b89c9fe8ead02ca
+    home: https://github.com/nolte/helm-charts-repo/tree/main/charts/stable/external-secrets-manifests
+    keywords:
+    - secrets
+    - vault
+    - external-secrets
+    - secretstore
+    - externalsecret
+    - gitops
+    maintainers:
+    - name: nolte
+      url: https://github.com/nolte
+    name: external-secrets-manifests
+    sources:
+    - https://github.com/nolte/helm-charts-repo
+    - https://github.com/external-secrets/external-secrets
+    - https://github.com/hashicorp/vault
+    type: application
+    urls:
+    - https://github.com/nolte/helm-charts-repo/releases/download/external-secrets-manifests-2.0.0/external-secrets-manifests-2.0.0.tgz
+    version: 2.0.0
   - apiVersion: v2
     appVersion: 1.16.0
     created: "2024-01-24T21:18:16.243714028Z"
@@ -2162,6 +2253,43 @@ entries:
     - https://github.com/nolte/helm-charts-repo/releases/download/forecastle-0.2.2/forecastle-0.2.2.tgz
     version: 0.2.2
   fritz-exporter:
+  - apiVersion: v2
+    appVersion: 2.6.2
+    created: "2026-12-18T12:41:55.062881558Z"
+    dependencies:
+    - name: common
+      repository: https://library-charts.k8s-at-home.com
+      version: 4.5.2
+    - alias: externalsecrets
+      condition: externalsecrets.enabled
+      name: external-secrets-manifests
+      repository: https://nolte.github.io/helm-charts-repo/
+      version: 1.1.0
+    description: Deploys the fritz_exporter Prometheus exporter, which collects metrics
+      from an AVM FRITZ!Box via TR-064, with an optional ServiceMonitor and optional
+      ExternalSecret for the device credentials.
+    digest: 82c7b4b0d04a3ee5a911a3fac1062d7e7032529cbe5eb81a7452b6f1612f9e9f
+    home: https://github.com/nolte/helm-charts-repo/tree/main/charts/stable/fritz-exporter
+    keywords:
+    - fritz-exporter
+    - fritzbox
+    - avm
+    - prometheus
+    - exporter
+    - metrics
+    - monitoring
+    kubeVersion: '>=1.16.0-0'
+    maintainers:
+    - name: nolte
+      url: https://github.com/nolte
+    name: fritz-exporter
+    sources:
+    - https://github.com/nolte/helm-charts-repo/tree/main/charts/stable/fritz-exporter
+    - https://github.com/pdreker/fritz_exporter
+    - https://github.com/k8s-at-home/library-charts/tree/main/charts/stable/common
+    urls:
+    - https://github.com/nolte/helm-charts-repo/releases/download/fritz-exporter-1.2.0/fritz-exporter-1.2.0.tgz
+    version: 1.2.0
   - apiVersion: v2
     appVersion: v2.0.0
     created: "2026-12-18T10:05:51.032138259Z"
@@ -4584,6 +4712,31 @@ entries:
   projectcontour-mixin:
   - apiVersion: v2
     appVersion: 0.1.0
+    created: "2026-12-18T12:41:55.280922649Z"
+    description: Deploys a Contour HTTPProxy with optional TLS termination and an
+      optional cert-manager Certificate for its TLS secret.
+    digest: d1cc9004b3240547debd5feff54ce04c17f700d9117dd1ead00bfe320e4807ca
+    home: https://github.com/nolte/helm-charts-repo/tree/main/charts/stable/projectcontour-mixin
+    keywords:
+    - contour
+    - httpproxy
+    - ingress
+    - cert-manager
+    - tls
+    maintainers:
+    - name: nolte
+      url: https://github.com/nolte
+    name: projectcontour-mixin
+    sources:
+    - https://github.com/nolte/helm-charts-repo
+    - https://github.com/projectcontour/contour
+    - https://github.com/cert-manager/cert-manager
+    type: application
+    urls:
+    - https://github.com/nolte/helm-charts-repo/releases/download/projectcontour-mixin-0.3.0/projectcontour-mixin-0.3.0.tgz
+    version: 0.3.0
+  - apiVersion: v2
+    appVersion: 0.1.0
     created: "2024-01-23T18:34:34.648645038Z"
     description: A Helm chart Project Contoure (Ingress) Manifests
     digest: 1e3033c7532b3c644d677e34ef7e3a0705631bf7f26f3aad68fc59da35d54f19
@@ -5113,6 +5266,32 @@ entries:
     version: 0.0.1
   vault:
   - apiVersion: v2
+    created: "2026-12-18T12:41:55.533080772Z"
+    description: Deploys an Argo Workflows WorkflowTemplate and an Argo CD PostSync
+      Workflow that apply the Terragrunt-based Vault baseline configuration, plus
+      a ServiceAccount token Secret for the Vault Kubernetes auth method.
+    digest: 45bdde2892f968622e4624354ab11eefaad759cd6522618ccf51a4689ffb9ef9
+    home: https://github.com/nolte/helm-charts-repo/tree/main/charts/stable/vault
+    keywords:
+    - vault
+    - argo-workflows
+    - argocd
+    - terragrunt
+    - post-install
+    maintainers:
+    - name: nolte
+      url: https://github.com/nolte
+    name: vault
+    sources:
+    - https://github.com/nolte/helm-charts-repo
+    - https://github.com/hashicorp/vault-helm
+    - https://github.com/nolte/k8s-home-lab
+    - https://github.com/argoproj/argo-workflows
+    type: application
+    urls:
+    - https://github.com/nolte/helm-charts-repo/releases/download/vault-0.13.0/vault-0.13.0.tgz
+    version: 0.13.0
+  - apiVersion: v2
     created: "2023-04-15T21:19:52.106193023Z"
     description: Post Config Vault Deployment
     digest: bf53089a3a6cba4b4dcbd0cd64de9f1b66c2993cefe0f02c6862236adfb0c6d2
@@ -5389,4 +5568,4 @@ entries:
     urls:
     - https://github.com/nolte/helm-charts-repo/releases/download/vault-0.2.2/vault-0.2.2.tgz
     version: 0.2.2
-generated: "2026-12-18T10:05:51.03276465Z"
+generated: "2026-12-18T12:41:55.533499542Z"
