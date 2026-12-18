@@ -45,6 +45,11 @@ configurationWorkflows: {}
 #  post-install:
 #    type: terragrunt
 #    workflow: true
+#    # Optional: creates a CronWorkflow that re-runs the configuration periodically
+#    # (applies new code from git, reverts drift). Omit to run only as ArgoCD hook.
+#    schedules:
+#      - "17 * * * *"
+#    timezone: Europe/Berlin
 #    terraform:
 #      action: apply
 #    extraAnnotations:

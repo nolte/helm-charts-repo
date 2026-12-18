@@ -19,22 +19,26 @@ spec:
   arguments:
     parameters:
     {{- if $v.source }}
-    {{- with $v.source.revision }}    
+    {{- with $v.source.revision }}
     - name: revision
       value: "{{ tpl . $dot }}" #master
-    {{- end }}{{- end }}      
+    {{- end }}{{- end }}
     {{- if eq "terraform" $type }}
     - name: action
       value: {{ $v.terraform.action }}
     {{- end }}
     {{- if $v.source }}
-    {{- with $v.source.path }}    
+    {{- with $v.source.path }}
     - name: path
       value: {{ tpl . $dot }}
-    {{- end }}{{- end }}{{- end }} 
+    {{- end }}{{- end }}{{- end }}
 
   templates:
   - name: exec
+    # Serialize hook, cron and manual runs of the same configuration (shared state).
+    synchronization:
+      mutexes:
+        - name: {{ $k }}
     metadata:
       annotations:
         vault.hashicorp.com/agent-inject: "true"
@@ -54,16 +58,16 @@ spec:
     inputs:
       parameters:
       {{- if $v.source }}
-      {{- with $v.source.revision }}      
+      {{- with $v.source.revision }}
       - name: revision
         value: "{{ tpl . $dot | default "main" }}"
-      {{- end }}{{- end }}      
+      {{- end }}{{- end }}
       {{- if eq "terragrunt" $type }}
       - name: action
         value: {{ $v.terraform.action }}
       {{- end }}
       {{- if $v.source }}
-      {{- with $v.source.path }}      
+      {{- with $v.source.path }}
       - name: path
         value: {{ tpl . $dot }}
       {{- end }}{{- end }}
@@ -123,7 +127,7 @@ spec:
             name: tf-static-endpoints
         {{- range $index, $envFrom := $v.extraEnvFrom }}
         - {{ toYaml $envFrom | nindent 10 -}}
-        {{- end }}            
+        {{- end }}
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: Workflow
@@ -136,7 +140,7 @@ metadata:
     {{- $argocdHook := $dot.Values.global.argocd.hook }}
     {{- if $v.script }}{{ if $v.argocdHook }}
     {{- $argocdHook = $v.argocdHook }}
-    {{- end }}{{- end }}    
+    {{- end }}{{- end }}
     argocd.argoproj.io/hook: {{ tpl $argocdHook $dot}}
 spec:
   entrypoint: exec
@@ -147,4 +151,27 @@ spec:
           templateRef:
             name: {{$k}}
             template: exec
+{{- with $v.schedules }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: CronWorkflow
+metadata:
+  name: {{$k}}
+  labels:
+    {{- include "argo-workflows-execution.labels" $dot | nindent 4 }}
+spec:
+  schedules:
+    {{- toYaml . | nindent 4 }}
+  {{- with $v.timezone }}
+  timezone: {{ . | quote }}
+  {{- end }}
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 0
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  workflowSpec:
+    workflowTemplateRef:
+      name: {{$k}}
+{{- end }}
+---
 {{- end -}}
