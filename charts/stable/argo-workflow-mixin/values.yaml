@@ -28,7 +28,7 @@ global:
       # Since chart 0.10.0 the script uses the redesigned Terragrunt CLI (`terragrunt run --all ... --non-interactive
       # --no-color`); images must ship a Terragrunt release with that CLI (verified with Terragrunt 1.0.4 in
       # `alpine/terragrunt:1.15.3`). Older images fail with an unknown command/flag error.
-      image: alpine/terragrunt:1.15.3
+      image: alpine/terragrunt:1.17.1
 
 role:
   tfState:
